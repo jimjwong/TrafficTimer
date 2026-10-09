@@ -152,6 +152,65 @@ h1 {
   font-size: 0.9rem;
 }
 
+.sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 700;
+  user-select: none;
+}
+
+.sound-toggle input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.switch-track {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  flex: 0 0 auto;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  transition: background-color 160ms ease;
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: currentColor;
+  transition: transform 160ms ease;
+}
+
+.sound-toggle input:checked + .switch-track {
+  background: var(--green);
+  color: #fff;
+}
+
+.sound-toggle input:checked + .switch-track .switch-thumb {
+  transform: translateX(18px);
+}
+
+.sound-toggle input:focus-visible + .switch-track {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+
+.setup-sound-toggle {
+  margin-top: 8px;
+}
+
 .actions {
   display: flex;
   align-items: center;
@@ -293,7 +352,8 @@ h1 {
 
 .stop-button,
 .timer-fullscreen,
-.timer-credit {
+.timer-credit,
+.timer-sound-toggle {
   position: absolute;
   z-index: 2;
 }
@@ -334,6 +394,29 @@ h1 {
   font-size: 0.75rem;
   font-weight: 650;
   opacity: 0.68;
+}
+
+.timer-sound-toggle {
+  bottom: max(27px, env(safe-area-inset-bottom));
+  left: 50%;
+  color: currentColor;
+  transform: translateX(-50%);
+}
+
+.timer-sound-toggle input:checked + .switch-track {
+  background: currentColor;
+}
+
+.timer-sound-toggle input:checked + .switch-track .switch-thumb {
+  background: var(--red);
+}
+
+.timer.is-amber .timer-sound-toggle input:checked + .switch-track .switch-thumb {
+  background: var(--amber);
+}
+
+.timer:not(.is-amber):not(.is-red):not(.is-overdue) .timer-sound-toggle input:checked + .switch-track .switch-thumb {
+  background: var(--green);
 }
 
 .stop-button:hover,
@@ -380,6 +463,10 @@ input:focus-visible {
 
   .fullscreen-label {
     display: none;
+  }
+
+  .timer-sound-toggle {
+    font-size: 0.76rem;
   }
 }
 

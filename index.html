@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f4f4f1" />
     <meta name="description" content="A minimalist traffic-light countdown timer for talks, meetings, workshops, and events." />
     <title>TrafficTimer</title>
-    <link rel="stylesheet" href="styles.css?v=3" />
+    <link rel="stylesheet" href="styles.css?v=4" />
   </head>
   <body>
     <main class="app" id="app">
@@ -48,6 +48,12 @@
 
             <p class="error" id="form-error" role="alert" aria-live="polite"></p>
 
+            <label class="sound-toggle setup-sound-toggle" for="sound-toggle">
+              <input id="sound-toggle" type="checkbox" checked />
+              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+              <span id="sound-label">Sound on</span>
+            </label>
+
             <div class="actions">
               <button class="start-button" type="submit">Start timer</button>
               <button class="fullscreen-button" id="setup-fullscreen" type="button">
@@ -76,10 +82,16 @@
           <span class="fullscreen-label">Fullscreen</span>
         </button>
 
+        <label class="sound-toggle timer-sound-toggle" for="timer-sound-toggle">
+          <input id="timer-sound-toggle" type="checkbox" checked />
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          <span id="timer-sound-label">Sound on</span>
+        </label>
+
         <a class="timer-credit" href="https://jimjwong.com" target="_blank" rel="noopener noreferrer">Jim Wong</a>
       </section>
     </main>
 
-    <script src="script.js?v=7"></script>
+    <script src="script.js?v=8"></script>
   </body>
 </html>

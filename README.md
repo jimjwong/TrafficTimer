@@ -2,7 +2,7 @@
 
 TrafficTimer is a minimalist, full-screen countdown timer with traffic-light color cues. It is designed for talks, workshops, meetings, performances, and any setting where the remaining time needs to be understood at a glance.
 
-Created by [Jim Wong](https://jimjwong.com) with AI.
+Created by [Jim Wong](https://jimjwong.com).
 
 ## Features
 
@@ -11,6 +11,7 @@ Created by [Jim Wong](https://jimjwong.com) with AI.
 - Green, amber, and red full-screen states
 - Flashing negative overtime display
 - Gentle ten-second completion chime
+- Persistent Sound On/Off controls in setup and countdown views
 - Fullscreen mode and screen wake lock support
 - Keyboard-accessible controls
 - No dependencies, build step, tracking, or external assets

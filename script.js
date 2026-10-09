@@ -9,6 +9,10 @@ const clock = document.querySelector("#clock");
 const status = document.querySelector("#status");
 const stopButton = document.querySelector("#stop-button");
 const fullscreenButtons = document.querySelectorAll("#setup-fullscreen, #timer-fullscreen");
+const soundToggle = document.querySelector("#sound-toggle");
+const timerSoundToggle = document.querySelector("#timer-sound-toggle");
+const soundLabel = document.querySelector("#sound-label");
+const timerSoundLabel = document.querySelector("#timer-sound-label");
 
 let timerInterval = null;
 let endTime = 0;
@@ -17,6 +21,14 @@ let redAt = 0;
 let wakeLock = null;
 let audioContext = null;
 let alarmPlayed = false;
+let activeChimeNodes = [];
+let soundEnabled = true;
+
+try {
+  soundEnabled = localStorage.getItem("traffictimer-sound") !== "off";
+} catch {
+  soundEnabled = true;
+}
 
 const timeInputs = [durationInput, amberInput, redInput];
 
@@ -141,6 +153,7 @@ function setColorState(secondsRemaining) {
 }
 
 function armAudio() {
+  if (!soundEnabled) return;
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return;
 
@@ -153,9 +166,22 @@ function armAudio() {
   }
 }
 
-function playCompletionChime() {
-  if (!audioContext) return;
+function stopCompletionChime() {
+  activeChimeNodes.forEach((oscillator) => {
+    try {
+      oscillator.stop();
+      oscillator.disconnect();
+    } catch {
+      // The oscillator may already have ended naturally.
+    }
+  });
+  activeChimeNodes = [];
+}
 
+function playCompletionChime() {
+  if (!soundEnabled || !audioContext) return;
+
+  stopCompletionChime();
   const startAt = audioContext.currentTime;
   const notes = [
     { frequency: 523.25, offset: 0 },
@@ -181,9 +207,32 @@ function playCompletionChime() {
     gain.gain.exponentialRampToValueAtTime(0.0001, noteEnd);
     oscillator.connect(gain);
     gain.connect(audioContext.destination);
+    activeChimeNodes.push(oscillator);
+    oscillator.addEventListener("ended", () => {
+      activeChimeNodes = activeChimeNodes.filter((node) => node !== oscillator);
+    }, { once: true });
     oscillator.start(noteStart);
     oscillator.stop(noteEnd);
   });
+}
+
+function updateSoundControls(enabled) {
+  soundEnabled = enabled;
+  soundToggle.checked = enabled;
+  timerSoundToggle.checked = enabled;
+  soundLabel.textContent = enabled ? "Sound on" : "Sound off";
+  timerSoundLabel.textContent = enabled ? "Sound on" : "Sound off";
+  try {
+    localStorage.setItem("traffictimer-sound", enabled ? "on" : "off");
+  } catch {
+    // The setting still works for this session when storage is unavailable.
+  }
+
+  if (enabled) {
+    armAudio();
+  } else {
+    stopCompletionChime();
+  }
 }
 
 function updateTimer() {
@@ -275,6 +324,7 @@ function stopTimer() {
   }
 
   releaseWakeLock();
+  stopCompletionChime();
   timerView.classList.remove("is-amber", "is-red", "is-overdue");
   timerView.hidden = true;
   setupView.hidden = false;
@@ -296,6 +346,8 @@ async function toggleFullscreen() {
 timerForm.addEventListener("submit", startTimer);
 stopButton.addEventListener("click", stopTimer);
 fullscreenButtons.forEach((button) => button.addEventListener("click", toggleFullscreen));
+soundToggle.addEventListener("change", () => updateSoundControls(soundToggle.checked));
+timerSoundToggle.addEventListener("change", () => updateSoundControls(timerSoundToggle.checked));
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !timerView.hidden && !document.fullscreenElement) {
@@ -310,3 +362,4 @@ document.addEventListener("visibilitychange", () => {
 });
 
 initializeTimeInputs();
+updateSoundControls(soundEnabled);
