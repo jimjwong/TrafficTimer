@@ -8,6 +8,7 @@ const clock = document.querySelector("#clock");
 const status = document.querySelector("#status");
 const stopButton = document.querySelector("#stop-button");
 const resetButton = document.querySelector("#reset-button");
+const pauseButton = document.querySelector("#pause-button");
 const startButton = document.querySelector(".start-button");
 const fullscreenButtons = document.querySelectorAll("#setup-fullscreen, #timer-fullscreen");
 const soundToggle = document.querySelector("#sound-toggle");
@@ -18,6 +19,7 @@ const timerSoundLabel = document.querySelector("#timer-sound-label");
 let timerInterval = null;
 let endTime = 0;
 let totalSeconds = 0;
+let pausedMilliseconds = null;
 let activeSteps = [];
 let wakeLock = null;
 let audioContext = null;
@@ -283,7 +285,7 @@ function updateSoundControls(enabled) {
 }
 
 function updateTimer() {
-  const millisecondsRemaining = endTime - Date.now();
+  const millisecondsRemaining = pausedMilliseconds ?? endTime - Date.now();
   const secondsRemaining = millisecondsRemaining >= 0
     ? Math.ceil(millisecondsRemaining / 1000)
     : -Math.floor(Math.abs(millisecondsRemaining) / 1000);
@@ -294,8 +296,9 @@ function updateTimer() {
   clock.classList.toggle("is-negative", secondsRemaining < 0);
   clock.dateTime = secondsRemaining >= 0 ? `PT${secondsRemaining}S` : `-PT${Math.abs(secondsRemaining)}S`;
   setColorState(secondsRemaining);
+  if (pausedMilliseconds !== null) status.textContent = "Paused";
 
-  if (secondsRemaining === 0 && !alarmPlayed) {
+  if (secondsRemaining === 0 && !alarmPlayed && pausedMilliseconds === null) {
     alarmPlayed = true;
     playCompletionChime();
   }
@@ -349,7 +352,7 @@ function readableTextColor(hex) {
 
 function startTimer(event) {
   event.preventDefault();
-  if (timerInterval !== null) {
+  if (totalSeconds > 0) {
     setupView.hidden = true;
     timerView.hidden = false;
     updateTimer();
@@ -368,10 +371,13 @@ function startTimer(event) {
   alarmPlayed = false;
   activeSteps = result.steps.map((step) => ({ ...step, textColor: readableTextColor(step.color) }));
   totalSeconds = result.total;
+  pausedMilliseconds = null;
+  timerView.classList.remove("is-paused");
   endTime = Date.now() + totalSeconds * 1000;
   setupView.hidden = true;
   timerView.hidden = false;
   startButton.textContent = "Back to Timer";
+  resetButton.disabled = false;
   updateTimer();
   timerInterval = window.setInterval(updateTimer, 200);
   requestWakeLock();
@@ -384,9 +390,46 @@ function returnToSetup() {
 }
 
 function resetTimer() {
+  if (totalSeconds === 0) return;
   stopCompletionChime();
   alarmPlayed = false;
+  pausedMilliseconds = null;
+  timerView.classList.remove("is-paused");
   endTime = Date.now() + totalSeconds * 1000;
+  pauseButton.setAttribute("aria-label", "Pause timer");
+  pauseButton.title = "Pause timer";
+  pauseButton.querySelector(".pause-icon").textContent = "Ⅱ";
+  pauseButton.querySelector(".pause-label").textContent = "Pause";
+  if (timerInterval === null) timerInterval = window.setInterval(updateTimer, 200);
+  setupView.hidden = true;
+  timerView.hidden = false;
+  requestWakeLock();
+  updateTimer();
+}
+
+function togglePause() {
+  if (pausedMilliseconds === null) {
+    pausedMilliseconds = endTime - Date.now();
+    timerView.classList.add("is-paused");
+    window.clearInterval(timerInterval);
+    timerInterval = null;
+    stopCompletionChime();
+    releaseWakeLock();
+    pauseButton.setAttribute("aria-label", "Resume timer");
+    pauseButton.title = "Resume timer";
+    pauseButton.querySelector(".pause-icon").textContent = "▶";
+    pauseButton.querySelector(".pause-label").textContent = "Resume";
+  } else {
+    endTime = Date.now() + pausedMilliseconds;
+    pausedMilliseconds = null;
+    timerView.classList.remove("is-paused");
+    timerInterval = window.setInterval(updateTimer, 200);
+    requestWakeLock();
+    pauseButton.setAttribute("aria-label", "Pause timer");
+    pauseButton.title = "Pause timer";
+    pauseButton.querySelector(".pause-icon").textContent = "Ⅱ";
+    pauseButton.querySelector(".pause-label").textContent = "Pause";
+  }
   updateTimer();
 }
 
@@ -405,6 +448,7 @@ async function toggleFullscreen() {
 timerForm.addEventListener("submit", startTimer);
 stopButton.addEventListener("click", returnToSetup);
 resetButton.addEventListener("click", resetTimer);
+pauseButton.addEventListener("click", togglePause);
 fullscreenButtons.forEach((button) => button.addEventListener("click", toggleFullscreen));
 soundToggle.addEventListener("change", () => updateSoundControls(soundToggle.checked));
 timerSoundToggle.addEventListener("change", () => updateSoundControls(timerSoundToggle.checked));

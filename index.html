@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f4f4f1" />
     <meta name="description" content="A minimalist traffic-light countdown timer for talks, meetings, workshops, and events." />
     <title>TrafficTimer</title>
-    <link rel="stylesheet" href="styles.css?v=7" />
+    <link rel="stylesheet" href="styles.css?v=8" />
   </head>
   <body>
     <main class="app" id="app">
@@ -31,6 +31,7 @@
 
             <div class="actions">
               <button class="start-button" type="submit">Start timer</button>
+              <button class="reset-button" id="reset-button" type="button" aria-label="Reset and restart timer" title="Reset and restart timer" disabled><span aria-hidden="true">↻</span> Reset</button>
               <button class="fullscreen-button" id="setup-fullscreen" type="button">
                 <span class="fullscreen-icon" aria-hidden="true">⛶</span>
                 Fullscreen
@@ -43,9 +44,7 @@
       </section>
 
       <section class="timer" id="timer" aria-label="Countdown timer" hidden>
-        <button class="reset-button" id="reset-button" type="button" aria-label="Reset and restart timer" title="Reset and restart timer">
-          <span aria-hidden="true">↻</span><span>Reset</span>
-        </button>
+        <button class="pause-button" id="pause-button" type="button" aria-label="Pause timer" title="Pause timer"><span class="pause-icon" aria-hidden="true">Ⅱ</span><span class="pause-label">Pause</span></button>
         <button class="stop-button" id="stop-button" type="button" aria-label="Return to setup while timer continues" title="Return to setup">
           <span aria-hidden="true">×</span>
         </button>
@@ -70,6 +69,6 @@
       </section>
     </main>
 
-    <script src="script.js?v=12"></script>
+    <script src="script.js?v=13"></script>
   </body>
 </html>
