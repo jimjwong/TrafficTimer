@@ -33,7 +33,7 @@ Then open `http://localhost:9000`. Other devices can use the host computer's LAN
 
 Each field uses a fixed `HH:MM:SS` display. Type digits as you would on a calculator: new digits enter from the right and shift left while the colons remain fixed. For example, typing `800` produces `00:08:00`, and typing `081922` produces `08:19:22`.
 
-The first step starts at the total time. Add as many later steps as needed, with each threshold lower than the one before it. For a 15-minute session that turns amber with 10 minutes remaining and red with 1 minute remaining:
+Set the total countdown in Step 1 beside its starting color. Add as many later steps as needed, with each time lower than the one before it. For a 15-minute session that turns amber with 10 minutes remaining and red with 1 minute remaining:
 
 ```text
 Total time: 00:15:00

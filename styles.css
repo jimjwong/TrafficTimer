@@ -110,19 +110,12 @@ h1 {
   font-size: 0.78rem;
 }
 
-.field-primary input {
-  padding: 4px 0 12px;
-  font-size: clamp(2.3rem, 12cqi, 5.2rem);
-  font-weight: 680;
-  line-height: 1;
-}
-
 .steps-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 36px;
+  margin-top: 0;
 }
 
 .steps-heading h2 {
@@ -172,8 +165,6 @@ h1 {
   align-items: end;
   gap: 22px;
 }
-
-.step-time[hidden] { display: none; }
 
 .step-time input {
   padding: 2px 0 8px;

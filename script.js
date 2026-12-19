@@ -1,7 +1,6 @@
 const setupView = document.querySelector("#setup");
 const timerView = document.querySelector("#timer");
 const timerForm = document.querySelector("#timer-form");
-const durationInput = document.querySelector("#duration");
 const stepsView = document.querySelector("#steps");
 const addStepButton = document.querySelector("#add-step");
 const formError = document.querySelector("#form-error");
@@ -136,7 +135,7 @@ function selectColor(row, color) {
 function renumberSteps() {
   [...stepsView.children].forEach((row, index) => {
     row.querySelector(".step-number").textContent = `Step ${index + 1}`;
-    row.querySelector(".step-time").hidden = index === 0;
+    row.querySelector(".step-time span").textContent = index === 0 ? "Total time" : "Time remaining";
     row.querySelector(".remove-step").disabled = stepsView.children.length === 1;
   });
 }
@@ -317,12 +316,12 @@ async function releaseWakeLock() {
 }
 
 function validateTimes() {
-  const total = parseTime(durationInput.value);
   const rows = [...stepsView.children];
   const steps = rows.map((row, index) => ({
-    at: index === 0 ? total : parseTime(row.querySelector(".step-time input").value),
+    at: parseTime(row.querySelector(".step-time input").value),
     color: row.dataset.color,
   }));
+  const total = steps[0].at;
 
   if (total === null || steps.some((step) => step.at === null)) {
     return { error: "Enter a valid HH:MM:SS value for each time." };
@@ -379,7 +378,7 @@ function stopTimer() {
   timerView.style.color = "";
   timerView.hidden = true;
   setupView.hidden = false;
-  durationInput.focus();
+  stepsView.querySelector(".step-time input").focus();
 }
 
 async function toggleFullscreen() {
@@ -412,7 +411,6 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-initializeTimeInput(durationInput);
 addStep("00:15:00", presetColors[0]);
 addStep("00:10:00", presetColors[1]);
 addStep("00:01:00", presetColors[2]);
