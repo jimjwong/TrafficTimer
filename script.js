@@ -188,7 +188,7 @@ function setColorState(secondsRemaining) {
     timerView.classList.add("is-overdue");
     status.textContent = "Overtime";
   } else {
-    const step = activeSteps.find((item) => secondsRemaining >= item.at) || activeSteps.at(-1);
+    const step = activeSteps.findLast((item) => secondsRemaining <= item.at);
     timerView.style.backgroundColor = step.color;
     timerView.style.color = step.textColor;
     timerView.style.setProperty("--step-color", step.color);
