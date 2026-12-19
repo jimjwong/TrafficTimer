@@ -348,6 +348,24 @@ h1 {
   text-align: center;
 }
 
+.share[hidden] { display: none; }
+
+.share {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 0.82rem;
+}
+
+.share img { width: 104px; height: 104px; flex: 0 0 auto; background: #fff; }
+.share div { min-width: 0; }
+.share span { display: block; margin-bottom: 6px; font-weight: 700; }
+.share a { color: var(--green); overflow-wrap: anywhere; }
+
 .credit a,
 .timer-credit a {
   color: inherit;

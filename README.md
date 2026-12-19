@@ -17,19 +17,18 @@ Created by [Jim Wong](https://jimjwong.com).
 - Keyboard-accessible controls
 - Pause or resume from the countdown screen, or return to setup while the countdown continues
 - Back to Timer and Reset controls appear in setup after a countdown has started
-- No dependencies, build step, tracking, or external assets
+- QR code and link for a synced, display-only second device
 
 ## Run locally
 
-Open `index.html` directly in a modern browser.
-
-To serve it over a local network, run a static server from the project directory. For example:
+Install the server dependency and start the app:
 
 ```bash
-python -m http.server 9000 --bind 0.0.0.0
+npm install
+npm start
 ```
 
-Then open `http://localhost:9000`. Other devices can use the host computer's LAN or Tailscale IP followed by `:9000`.
+Open `http://localhost:9000`. The setup page shows a QR code and link for the shared display. Scan it on a device connected to the same network or Tailscale tailnet. The display fills its browser viewport and follows start, pause, reset, color steps, and overtime. Tap its fullscreen button to hide browser chrome where supported.
 
 ## Time format
 

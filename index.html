@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f4f4f1" />
     <meta name="description" content="A minimalist traffic-light countdown timer for talks, meetings, workshops, and events." />
     <title>TrafficTimer</title>
-    <link rel="stylesheet" href="styles.css?v=11" />
+    <link rel="stylesheet" href="styles.css?v=12" />
   </head>
   <body>
     <main class="app" id="app">
@@ -37,6 +37,10 @@
                   Fullscreen
                 </button>
               </div>
+            </div>
+            <div class="share" id="share" hidden>
+              <img id="share-qr" alt="QR code for the shared timer display" width="104" height="104" />
+              <div><span>Display on another device</span><a id="share-link" target="_blank" rel="noopener noreferrer"></a></div>
             </div>
             <p class="credit">A work of <a href="https://jimjwong.com" target="_blank" rel="noopener noreferrer">Jim Wong</a></p>
           </form>
@@ -71,6 +75,6 @@
       </section>
     </main>
 
-    <script src="script.js?v=14"></script>
+    <script src="script.js?v=15"></script>
   </body>
 </html>

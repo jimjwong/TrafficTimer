@@ -16,6 +16,8 @@ const soundToggle = document.querySelector("#sound-toggle");
 const timerSoundToggle = document.querySelector("#timer-sound-toggle");
 const soundLabel = document.querySelector("#sound-label");
 const timerSoundLabel = document.querySelector("#timer-sound-label");
+const shareView = document.querySelector("#share");
+const shareLink = document.querySelector("#share-link");
 
 let timerInterval = null;
 let endTime = 0;
@@ -351,6 +353,31 @@ function readableTextColor(hex) {
   return 0.2126 * luminance[0] + 0.7152 * luminance[1] + 0.0722 * luminance[2] > 0.32 ? "#171815" : "#ffffff";
 }
 
+function publishTimer() {
+  if (location.protocol === "file:") return;
+  const remainingMs = pausedMilliseconds ?? endTime - Date.now();
+  fetch("/api/timer", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ active: totalSeconds > 0, paused: pausedMilliseconds !== null, remainingMs, steps: activeSteps.map(({ at, color }) => ({ at, color })) }),
+  }).catch(() => {});
+}
+
+async function loadShareLink() {
+  if (location.protocol === "file:") return;
+  try {
+    const response = await fetch("/api/share");
+    if (!response.ok) return;
+    const { url } = await response.json();
+    shareLink.href = url;
+    shareLink.textContent = url;
+    document.querySelector("#share-qr").src = "/qr.svg";
+    shareView.hidden = false;
+  } catch {
+    shareView.hidden = true;
+  }
+}
+
 function startTimer(event) {
   event.preventDefault();
   if (totalSeconds > 0) {
@@ -382,6 +409,7 @@ function startTimer(event) {
   updateTimer();
   timerInterval = window.setInterval(updateTimer, 200);
   requestWakeLock();
+  publishTimer();
 }
 
 function returnToSetup() {
@@ -406,6 +434,7 @@ function resetTimer() {
   timerView.hidden = false;
   requestWakeLock();
   updateTimer();
+  publishTimer();
 }
 
 function togglePause() {
@@ -432,6 +461,7 @@ function togglePause() {
     pauseButton.querySelector(".pause-label").textContent = "Pause";
   }
   updateTimer();
+  publishTimer();
 }
 
 async function toggleFullscreen() {
@@ -472,3 +502,4 @@ addStep("00:10:00", presetColors[1]);
 addStep("00:01:00", presetColors[2]);
 addStepButton.addEventListener("click", () => addStep("00:00:00"));
 updateSoundControls(soundEnabled);
+loadShareLink();
