@@ -431,16 +431,15 @@ h1 {
 }
 
 .stop-button,
-.pause-button,
-.timer-fullscreen,
 .timer-credit,
-.timer-sound-toggle {
+.timer-toolbar {
   position: absolute;
   z-index: 2;
 }
 
 .stop-button,
 .pause-button,
+.timer-reset-button,
 .timer-fullscreen {
   border: 0;
   background: transparent;
@@ -458,9 +457,19 @@ h1 {
   line-height: 44px;
 }
 
-.pause-button {
-  top: max(23px, env(safe-area-inset-top));
-  left: max(20px, env(safe-area-inset-left));
+.timer-toolbar {
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 14px;
+  max-width: calc(100% - 40px);
+}
+
+.pause-button,
+.timer-reset-button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -471,20 +480,20 @@ h1 {
 }
 
 .pause-button .pause-icon { font-size: 1.5rem; line-height: 1; }
+.timer-reset-button span:first-child { font-size: 1.5rem; line-height: 1; }
 
 .timer-fullscreen {
-  right: max(24px, env(safe-area-inset-right));
-  bottom: max(20px, env(safe-area-inset-bottom));
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px;
+  min-height: 44px;
+  padding: 0 5px;
   font-size: 0.9rem;
   font-weight: 700;
 }
 
 .timer-credit {
-  bottom: max(28px, env(safe-area-inset-bottom));
+  top: max(38px, env(safe-area-inset-top));
   left: max(28px, env(safe-area-inset-left));
   color: currentColor;
   font-size: 0.75rem;
@@ -493,10 +502,7 @@ h1 {
 }
 
 .timer-sound-toggle {
-  bottom: max(27px, env(safe-area-inset-bottom));
-  left: 50%;
   color: currentColor;
-  transform: translateX(-50%);
 }
 
 .timer-sound-toggle input:checked + .switch-track {
@@ -513,6 +519,8 @@ h1 {
 .stop-button:focus-visible,
 .pause-button:hover,
 .pause-button:focus-visible,
+.timer-reset-button:hover,
+.timer-reset-button:focus-visible,
 .timer-fullscreen:hover,
 .timer-fullscreen:focus-visible {
   opacity: 0.72;
@@ -553,6 +561,9 @@ input:focus-visible {
   .timer-sound-toggle {
     font-size: 0.76rem;
   }
+
+  .timer-toolbar { gap: 6px; }
+  .pause-button, .timer-reset-button { font-size: 0.76rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

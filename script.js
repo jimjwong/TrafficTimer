@@ -8,6 +8,7 @@ const clock = document.querySelector("#clock");
 const status = document.querySelector("#status");
 const stopButton = document.querySelector("#stop-button");
 const resetButton = document.querySelector("#reset-button");
+const timerResetButton = document.querySelector("#timer-reset-button");
 const pauseButton = document.querySelector("#pause-button");
 const startButton = document.querySelector(".start-button");
 const fullscreenButtons = document.querySelectorAll("#setup-fullscreen, #timer-fullscreen");
@@ -448,6 +449,7 @@ async function toggleFullscreen() {
 timerForm.addEventListener("submit", startTimer);
 stopButton.addEventListener("click", returnToSetup);
 resetButton.addEventListener("click", resetTimer);
+timerResetButton.addEventListener("click", resetTimer);
 pauseButton.addEventListener("click", togglePause);
 fullscreenButtons.forEach((button) => button.addEventListener("click", toggleFullscreen));
 soundToggle.addEventListener("change", () => updateSoundControls(soundToggle.checked));
