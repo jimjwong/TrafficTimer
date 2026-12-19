@@ -349,7 +349,7 @@ h1 {
 }
 
 .credit a,
-.timer-credit {
+.timer-credit a {
   color: inherit;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
@@ -493,8 +493,9 @@ h1 {
 }
 
 .timer-credit {
-  top: max(38px, env(safe-area-inset-top));
+  bottom: max(28px, env(safe-area-inset-bottom));
   left: max(28px, env(safe-area-inset-left));
+  margin: 0;
   color: currentColor;
   font-size: 0.75rem;
   font-weight: 650;
@@ -563,6 +564,8 @@ input:focus-visible {
   }
 
   .timer-toolbar { gap: 6px; }
+  .timer-toolbar { bottom: max(46px, env(safe-area-inset-bottom)); }
+  .timer-credit { bottom: max(12px, env(safe-area-inset-bottom)); }
   .pause-button, .timer-reset-button { font-size: 0.76rem; }
 }
 
