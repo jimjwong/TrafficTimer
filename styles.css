@@ -407,6 +407,7 @@ h1 {
 }
 
 .stop-button,
+.reset-button,
 .timer-fullscreen,
 .timer-credit,
 .timer-sound-toggle {
@@ -415,6 +416,7 @@ h1 {
 }
 
 .stop-button,
+.reset-button,
 .timer-fullscreen {
   border: 0;
   background: transparent;
@@ -431,6 +433,20 @@ h1 {
   font-weight: 250;
   line-height: 44px;
 }
+
+.reset-button {
+  top: max(23px, env(safe-area-inset-top));
+  left: max(20px, env(safe-area-inset-left));
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 0 5px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.reset-button span:first-child { font-size: 1.8rem; line-height: 1; }
 
 .timer-fullscreen {
   right: max(24px, env(safe-area-inset-right));
@@ -471,6 +487,8 @@ h1 {
 
 .stop-button:hover,
 .stop-button:focus-visible,
+.reset-button:hover,
+.reset-button:focus-visible,
 .timer-fullscreen:hover,
 .timer-fullscreen:focus-visible {
   opacity: 0.72;

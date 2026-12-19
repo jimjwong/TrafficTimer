@@ -15,6 +15,7 @@ Created by [Jim Wong](https://jimjwong.com).
 - Persistent Sound On/Off controls in setup and countdown views
 - Fullscreen mode and screen wake lock support
 - Keyboard-accessible controls
+- Return to setup while the countdown continues, then use Back to Timer or restart with Reset
 - No dependencies, build step, tracking, or external assets
 
 ## Run locally
