@@ -6,7 +6,8 @@ Created by [Jim Wong](https://jimjwong.com).
 
 ## Features
 
-- Configurable total, amber, and red times
+- Any number of color steps, each with a time remaining threshold
+- Seven bright preset colors and a custom color picker for every step
 - Large responsive `MM:SS` or `HH:MM:SS` display
 - Green, amber, and red full-screen states
 - Flashing negative overtime display
@@ -32,12 +33,13 @@ Then open `http://localhost:9000`. Other devices can use the host computer's LAN
 
 Each field uses a fixed `HH:MM:SS` display. Type digits as you would on a calculator: new digits enter from the right and shift left while the colons remain fixed. For example, typing `800` produces `00:08:00`, and typing `081922` produces `08:19:22`.
 
-For a 15-minute session that turns amber with 10 minutes remaining and red with 1 minute remaining:
+The first step starts at the total time. Add as many later steps as needed, with each threshold lower than the one before it. For a 15-minute session that turns amber with 10 minutes remaining and red with 1 minute remaining:
 
 ```text
 Total time: 00:15:00
-Amber at:  00:10:00
-Red at:    00:01:00
+Step 1: Green (from the start)
+Step 2: Amber at 00:10:00
+Step 3: Red at 00:01:00
 ```
 
 ## Project structure

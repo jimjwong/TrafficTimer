@@ -117,32 +117,103 @@ h1 {
   line-height: 1;
 }
 
-.thresholds {
+.steps-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 36px;
+}
+
+.steps-heading h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.steps-heading button,
+.remove-step {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.steps {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 32px;
-  margin-top: 42px;
+  gap: 0;
+  margin-top: 12px;
 }
 
-.threshold input {
-  padding: 2px 0 10px;
-  font-size: clamp(1.5rem, 6.5cqi, 2.5rem);
-  font-weight: 620;
+.step-row {
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
 }
 
-.signal {
-  width: 10px;
-  height: 10px;
+.step-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  font-size: 0.85rem;
+  font-weight: 750;
+}
+
+.remove-step {
+  min-width: 32px;
+  min-height: 32px;
+  font-size: 1.5rem;
+}
+
+.remove-step:disabled { visibility: hidden; }
+
+.step-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 180px) minmax(0, 1fr);
+  align-items: end;
+  gap: 22px;
+}
+
+.step-time[hidden] { display: none; }
+
+.step-time input {
+  padding: 2px 0 8px;
+  font-size: 1.5rem;
+  font-weight: 650;
+}
+
+.step-colors,
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.preset {
+  width: 27px;
+  height: 27px;
+  flex: 0 0 auto;
+  border: 2px solid transparent;
   border-radius: 50%;
-  background: currentColor;
 }
 
-.signal.amber {
-  color: var(--amber);
+.preset[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+.custom-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  cursor: pointer;
 }
 
-.signal.red {
-  color: var(--red);
+.custom-color input {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
 
 .error {
@@ -288,12 +359,6 @@ h1 {
   display: none;
 }
 
-.timer.is-amber {
-  background: var(--amber);
-  color: #17170f;
-}
-
-.timer.is-red,
 .timer.is-overdue {
   background: var(--red);
   color: #fff;
@@ -411,13 +476,7 @@ h1 {
   background: var(--red);
 }
 
-.timer.is-amber .timer-sound-toggle input:checked + .switch-track .switch-thumb {
-  background: var(--amber);
-}
-
-.timer:not(.is-amber):not(.is-red):not(.is-overdue) .timer-sound-toggle input:checked + .switch-track .switch-thumb {
-  background: var(--green);
-}
+.timer:not(.is-overdue) .timer-sound-toggle input:checked + .switch-track .switch-thumb { background: var(--step-color, var(--green)); }
 
 .stop-button:hover,
 .stop-button:focus-visible,
@@ -447,10 +506,7 @@ input:focus-visible {
     margin-bottom: 34px;
   }
 
-  .thresholds {
-    gap: 22px;
-    margin-top: 34px;
-  }
+  .step-controls { grid-template-columns: 1fr; gap: 12px; }
 
   .actions {
     align-items: stretch;

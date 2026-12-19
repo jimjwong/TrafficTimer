@@ -2,8 +2,8 @@ const setupView = document.querySelector("#setup");
 const timerView = document.querySelector("#timer");
 const timerForm = document.querySelector("#timer-form");
 const durationInput = document.querySelector("#duration");
-const amberInput = document.querySelector("#amber-time");
-const redInput = document.querySelector("#red-time");
+const stepsView = document.querySelector("#steps");
+const addStepButton = document.querySelector("#add-step");
 const formError = document.querySelector("#form-error");
 const clock = document.querySelector("#clock");
 const status = document.querySelector("#status");
@@ -16,8 +16,7 @@ const timerSoundLabel = document.querySelector("#timer-sound-label");
 
 let timerInterval = null;
 let endTime = 0;
-let amberAt = 0;
-let redAt = 0;
+let activeSteps = [];
 let wakeLock = null;
 let audioContext = null;
 let alarmPlayed = false;
@@ -30,7 +29,8 @@ try {
   soundEnabled = true;
 }
 
-const timeInputs = [durationInput, amberInput, redInput];
+const presetColors = ["#08784a", "#e3ad16", "#c73735", "#1976d2", "#8e44ad", "#e85d04", "#00a6a6"];
+let nextStepId = 0;
 
 function formatInputDigits(digits) {
   const padded = digits.replace(/\D/g, "").slice(-6).padStart(6, "0");
@@ -60,8 +60,7 @@ function removeLastInputDigit(input) {
   input.value = formatInputDigits(nextDigits);
 }
 
-function initializeTimeInputs() {
-  timeInputs.forEach((input) => {
+function initializeTimeInput(input) {
     input.value = formatInputDigits(input.value);
     input.dataset.rawDigits = input.value.replace(/\D/g, "");
     input.dataset.replaceOnNext = "true";
@@ -93,6 +92,52 @@ function initializeTimeInputs() {
     input.addEventListener("blur", () => {
       input.dataset.replaceOnNext = "true";
     });
+}
+
+function addStep(time = "00:00:00", color = presetColors[stepsView.children.length % presetColors.length]) {
+  const id = ++nextStepId;
+  const row = document.createElement("div");
+  row.className = "step-row";
+  row.innerHTML = `<div class="step-top"><span class="step-number"></span><button class="remove-step" type="button" aria-label="Remove step">×</button></div><div class="step-controls"><label class="field step-time"><span>Time remaining</span><input type="text" inputmode="numeric" autocomplete="off" value="${formatInputDigits(time)}" aria-label="Step time remaining"></label><div class="step-colors" aria-label="Step color"><div class="presets"></div><label class="custom-color" title="Custom color"><input type="color" aria-label="Custom step color" value="${color}"><span>Custom</span></label></div></div>`;
+  row.dataset.id = id;
+  stepsView.append(row);
+  const timeInput = row.querySelector(".step-time input");
+  initializeTimeInput(timeInput);
+  const presets = row.querySelector(".presets");
+  presetColors.forEach((preset, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "preset";
+    button.style.backgroundColor = preset;
+    button.title = `Preset color ${index + 1}`;
+    button.setAttribute("aria-label", button.title);
+    button.dataset.color = preset;
+    button.addEventListener("click", () => selectColor(row, preset));
+    presets.append(button);
+  });
+  row.querySelector('input[type="color"]').addEventListener("input", (event) => selectColor(row, event.target.value));
+  row.querySelector(".remove-step").addEventListener("click", () => {
+    row.remove();
+    renumberSteps();
+  });
+  selectColor(row, color);
+  renumberSteps();
+  return row;
+}
+
+function selectColor(row, color) {
+  row.dataset.color = color;
+  row.querySelector('input[type="color"]').value = color;
+  row.querySelectorAll(".preset").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.color === color));
+  });
+}
+
+function renumberSteps() {
+  [...stepsView.children].forEach((row, index) => {
+    row.querySelector(".step-number").textContent = `Step ${index + 1}`;
+    row.querySelector(".step-time").hidden = index === 0;
+    row.querySelector(".remove-step").disabled = stepsView.children.length === 1;
   });
 }
 
@@ -136,18 +181,18 @@ function formatTime(seconds, showHours) {
 }
 
 function setColorState(secondsRemaining) {
-  timerView.classList.remove("is-amber", "is-red", "is-overdue");
+  timerView.classList.remove("is-overdue");
 
   if (secondsRemaining < 0) {
+    timerView.style.backgroundColor = "";
+    timerView.style.color = "";
     timerView.classList.add("is-overdue");
     status.textContent = "Overtime";
-  } else if (secondsRemaining <= redAt) {
-    timerView.classList.add("is-red");
-    status.textContent = "Time remaining";
-  } else if (secondsRemaining <= amberAt) {
-    timerView.classList.add("is-amber");
-    status.textContent = "Time remaining";
   } else {
+    const step = activeSteps.find((item) => secondsRemaining >= item.at) || activeSteps.at(-1);
+    timerView.style.backgroundColor = step.color;
+    timerView.style.color = step.textColor;
+    timerView.style.setProperty("--step-color", step.color);
     status.textContent = "Time remaining";
   }
 }
@@ -273,10 +318,13 @@ async function releaseWakeLock() {
 
 function validateTimes() {
   const total = parseTime(durationInput.value);
-  const amber = parseTime(amberInput.value);
-  const red = parseTime(redInput.value);
+  const rows = [...stepsView.children];
+  const steps = rows.map((row, index) => ({
+    at: index === 0 ? total : parseTime(row.querySelector(".step-time input").value),
+    color: row.dataset.color,
+  }));
 
-  if (total === null || amber === null || red === null) {
+  if (total === null || steps.some((step) => step.at === null)) {
     return { error: "Enter a valid HH:MM:SS value for each time." };
   }
 
@@ -284,15 +332,17 @@ function validateTimes() {
     return { error: "Total time must be greater than zero." };
   }
 
-  if (amber >= total) {
-    return { error: "Amber time must be less than the total time." };
+  if (steps.some((step, index) => index > 0 && (step.at < 0 || step.at >= steps[index - 1].at))) {
+    return { error: "Each step must start with less time remaining than the previous step." };
   }
 
-  if (red >= amber) {
-    return { error: "Red time must be less than the amber time." };
-  }
+  return { total, steps };
+}
 
-  return { total, amber, red };
+function readableTextColor(hex) {
+  const channels = [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255);
+  const luminance = channels.map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * luminance[0] + 0.7152 * luminance[1] + 0.0722 * luminance[2] > 0.32 ? "#171815" : "#ffffff";
 }
 
 function startTimer(event) {
@@ -307,8 +357,7 @@ function startTimer(event) {
   formError.textContent = "";
   armAudio();
   alarmPlayed = false;
-  amberAt = result.amber;
-  redAt = result.red;
+  activeSteps = result.steps.map((step) => ({ ...step, textColor: readableTextColor(step.color) }));
   endTime = Date.now() + result.total * 1000;
   setupView.hidden = true;
   timerView.hidden = false;
@@ -325,7 +374,9 @@ function stopTimer() {
 
   releaseWakeLock();
   stopCompletionChime();
-  timerView.classList.remove("is-amber", "is-red", "is-overdue");
+  timerView.classList.remove("is-overdue");
+  timerView.style.backgroundColor = "";
+  timerView.style.color = "";
   timerView.hidden = true;
   setupView.hidden = false;
   durationInput.focus();
@@ -361,5 +412,9 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-initializeTimeInputs();
+initializeTimeInput(durationInput);
+addStep("00:15:00", presetColors[0]);
+addStep("00:10:00", presetColors[1]);
+addStep("00:01:00", presetColors[2]);
+addStepButton.addEventListener("click", () => addStep("00:00:00"));
 updateSoundControls(soundEnabled);

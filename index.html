@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f4f4f1" />
     <meta name="description" content="A minimalist traffic-light countdown timer for talks, meetings, workshops, and events." />
     <title>TrafficTimer</title>
-    <link rel="stylesheet" href="styles.css?v=4" />
+    <link rel="stylesheet" href="styles.css?v=5" />
   </head>
   <body>
     <main class="app" id="app">
@@ -32,19 +32,8 @@
               <span id="time-format">HH:MM:SS</span>
             </div>
 
-            <div class="thresholds" aria-label="Color change times">
-              <div class="field threshold amber-field">
-                <label for="amber-time"><span class="signal amber"></span>Amber at</label>
-                <input id="amber-time" name="amberTime" type="text" inputmode="numeric" autocomplete="off" value="00:10:00" />
-                <span>time remaining</span>
-              </div>
-
-              <div class="field threshold red-field">
-                <label for="red-time"><span class="signal red"></span>Red at</label>
-                <input id="red-time" name="redTime" type="text" inputmode="numeric" autocomplete="off" value="00:01:00" />
-                <span>time remaining</span>
-              </div>
-            </div>
+            <div class="steps-heading"><h2>Color steps</h2><button id="add-step" type="button">+ Add step</button></div>
+            <div id="steps" class="steps" aria-label="Timer color steps"></div>
 
             <p class="error" id="form-error" role="alert" aria-live="polite"></p>
 
@@ -92,6 +81,6 @@
       </section>
     </main>
 
-    <script src="script.js?v=8"></script>
+    <script src="script.js?v=9"></script>
   </body>
 </html>
