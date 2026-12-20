@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f4f4f1" />
     <meta name="description" content="A minimalist traffic-light countdown timer for talks, meetings, workshops, and events." />
     <title>TrafficTimer</title>
-    <link rel="stylesheet" href="styles.css?v=14" />
+    <link rel="stylesheet" href="styles.css?v=15" />
   </head>
   <body>
     <main class="app" id="app">
@@ -26,7 +26,7 @@
           <header class="setup-header">
             <p class="eyebrow">TrafficTimer</p>
             <h1 id="setup-title">Set the countdown</h1>
-            <div class="account-line"><span id="account-label"></span><span class="account-actions"><a id="admin-link" href="/admin" hidden>Admin</a><button id="billing-button" type="button" hidden></button><button id="logout-button" type="button">Sign out</button></span></div>
+            <div class="account-line"><span id="account-label"></span><span class="account-actions"><label id="view-mode-control" hidden>View as <select id="view-mode"><option value="admin">Admin</option><option value="free">Free</option><option value="paid">Paid</option></select></label><a id="admin-link" href="/admin" hidden>Admin</a><button id="billing-button" type="button" hidden></button><button id="logout-button" type="button">Sign out</button></span></div>
           </header>
 
           <form id="timer-form" novalidate>
@@ -88,6 +88,6 @@
       </section>
     </main>
 
-    <script src="script.js?v=17"></script>
+    <script src="script.js?v=18"></script>
   </body>
 </html>

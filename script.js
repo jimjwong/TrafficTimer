@@ -518,17 +518,36 @@ function showAccount(user) {
   account = user;
   authView.hidden = true;
   setupView.hidden = false;
-  document.querySelector("#account-label").textContent = `${user.email} · ${user.tier}`;
-  document.querySelector("#admin-link").hidden = user.role !== "superadmin";
+  document.querySelector("#account-label").textContent = `${user.email} · ${user.tier}${user.role === "superadmin" && user.viewMode !== "admin" ? " preview" : ""}`;
+  document.querySelector("#view-mode-control").hidden = user.role !== "superadmin";
+  if (user.role === "superadmin") document.querySelector("#view-mode").value = user.viewMode || "admin";
+  document.querySelector("#admin-link").hidden = user.role !== "superadmin" || user.viewMode !== "admin";
   while (user.tier === "free" && stepsView.children.length > 2) stepsView.lastElementChild.remove();
   renumberSteps();
   loadShareLink();
   fetch("/api/billing/config").then((response) => response.json()).then(({ configured }) => {
     const button = document.querySelector("#billing-button");
-    button.hidden = !configured || user.role === "superadmin" && user.tier === "paid";
+    button.hidden = !configured || user.role === "superadmin";
     button.textContent = user.tier === "paid" ? "Manage billing" : "Upgrade";
   }).catch(() => {});
 }
+
+document.querySelector("#view-mode").addEventListener("change", async (event) => {
+  const select = event.target;
+  try {
+    const response = await fetch("/api/admin/view-mode", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: select.value }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Could not change view.");
+    window.location.reload();
+  } catch (error) {
+    select.value = account.viewMode || "admin";
+    formError.textContent = error.message;
+  }
+});
 
 document.querySelector("#billing-button").addEventListener("click", async () => {
   const endpoint = account.tier === "paid" ? "/api/billing/portal" : "/api/billing/checkout";

@@ -63,6 +63,8 @@ button {
 .account-actions { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 .account-actions a { color: var(--ink); }
 .account-actions [hidden] { display: none; }
+.account-actions label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+.account-actions select { min-height: 30px; border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 0 6px; }
 .mode-switch { display: flex; gap: 0; margin-bottom: 24px; }
 .mode-switch button { min-height: 42px; padding: 0 18px; border: 1px solid var(--ink); background: transparent; color: var(--ink); font-weight: 700; }
 .mode-switch button + button { border-left: 0; }

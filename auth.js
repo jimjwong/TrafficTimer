@@ -20,6 +20,8 @@ db.exec(`
     expires_at INTEGER NOT NULL
   );
 `);
+const sessionColumns = new Set(db.prepare("PRAGMA table_info(sessions)").all().map((column) => column.name));
+if (!sessionColumns.has("view_mode")) db.exec("ALTER TABLE sessions ADD COLUMN view_mode TEXT NOT NULL DEFAULT 'admin'");
 
 const userColumns = new Set(db.prepare("PRAGMA table_info(users)").all().map((column) => column.name));
 for (const [name, definition] of Object.entries({
@@ -95,8 +97,15 @@ function createSession(userId) {
 function currentUser(request) {
   const token = /(?:^|;\s*)tt_session=([a-f0-9]{64})(?:;|$)/.exec(request.headers.cookie || "")?.[1];
   if (!token) return null;
-  return db.prepare("SELECT users.id, users.email, users.tier, users.role, users.share_token, users.stripe_customer_id FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.account_status = 'active'")
+  return db.prepare("SELECT users.id, users.email, users.tier, users.role, users.share_token, users.stripe_customer_id, sessions.view_mode FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.account_status = 'active'")
     .get(hash(token), Date.now()) || null;
+}
+
+function setViewMode(request, mode) {
+  if (!["admin", "free", "paid"].includes(mode)) throw new Error("Invalid view mode.");
+  const token = /(?:^|;\s*)tt_session=([a-f0-9]{64})(?:;|$)/.exec(request.headers.cookie || "")?.[1];
+  if (!token) throw new Error("Session missing.");
+  db.prepare("UPDATE sessions SET view_mode = ? WHERE token_hash = ?").run(mode, hash(token));
 }
 
 function userByShareToken(token) {
@@ -183,4 +192,4 @@ function processStripeEvent(event) {
   db.prepare("INSERT INTO webhook_events (id, received_at) VALUES (?, ?)").run(event.id, Date.now());
 }
 
-module.exports = { register, login, createSession, currentUser, userByShareToken, deleteSession, setTier, setAdmin, listSubscribers, adminStats, listPayments, listActions, changeTier, changeAccountStatus, setStripeCustomer, processStripeEvent };
+module.exports = { register, login, createSession, currentUser, setViewMode, userByShareToken, deleteSession, setTier, setAdmin, listSubscribers, adminStats, listPayments, listActions, changeTier, changeAccountStatus, setStripeCustomer, processStripeEvent };

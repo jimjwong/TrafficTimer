@@ -26,11 +26,12 @@ function json(response, status, value) {
 }
 
 function publicUser(user) {
-  return { email: user.email, tier: user.role === "superadmin" ? "paid" : user.tier, role: user.role };
+  const viewMode = user.role === "superadmin" ? user.view_mode || "admin" : null;
+  return { email: user.email, tier: user.role === "superadmin" ? (viewMode === "free" ? "free" : "paid") : user.tier, role: user.role, viewMode };
 }
 
 function paid(user) {
-  return user && (user.tier === "paid" || user.role === "superadmin");
+  return user && (user.role === "superadmin" ? user.view_mode !== "free" : user.tier === "paid");
 }
 
 function paymentBaseUrl() {
@@ -123,7 +124,7 @@ http.createServer(async (request, response) => {
     if (request.method === "POST" && pathname === "/api/billing/checkout") {
       if (!user) return json(response, 401, { error: "Sign in required." });
       if (!stripe || !process.env.STRIPE_PRICE_ID || !process.env.STRIPE_WEBHOOK_SECRET || !paymentBaseUrl()) return json(response, 503, { error: "Billing is not configured." });
-      if (user.tier === "paid" || user.stripe_customer_id && user.role === "superadmin") return json(response, 409, { error: "Account already has paid access." });
+      if (user.role === "superadmin" || user.tier === "paid") return json(response, 409, { error: "Account already has paid access." });
       let customerId = user.stripe_customer_id;
       if (!customerId) {
         const customer = await stripe.customers.create({ email: user.email, metadata: { user_id: user.id } });
@@ -148,6 +149,12 @@ http.createServer(async (request, response) => {
     }
     if (pathname.startsWith("/api/admin/")) {
       if (!user || user.role !== "superadmin") return json(response, 403, { error: "Super admin access required." });
+      if (request.method === "POST" && pathname === "/api/admin/view-mode") {
+        const { mode } = await readJson(request);
+        auth.setViewMode(request, mode);
+        timers.delete(user.id);
+        return json(response, 200, { mode });
+      }
       if (request.method === "GET" && pathname === "/api/admin/dashboard") {
         return json(response, 200, { stats: auth.adminStats(), payments: auth.listPayments(50), actions: auth.listActions(50), billingConfigured: Boolean(stripe && process.env.STRIPE_PRICE_ID && process.env.STRIPE_WEBHOOK_SECRET && paymentBaseUrl()) });
       }
