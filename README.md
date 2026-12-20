@@ -39,7 +39,21 @@ node set-tier.js person@example.com paid
 node set-tier.js person@example.com free
 ```
 
-Account records are stored in `.data/traffictimer.sqlite`. Keep that directory private and back it up. Billing and Google OAuth are planned for a later version.
+Account records are stored in `.data/traffictimer.sqlite`. Keep that directory private and back it up.
+
+## Super admin and billing
+
+Register the admin email in the app, then promote it locally:
+
+```bash
+node set-admin.js admin@example.com
+```
+
+The Admin link then opens `/admin`. The dashboard shows subscribers, tiers, active and past-due subscriptions, collected payments by currency, invoice links, and an audit trail of access changes. Search subscribers, set access to Free, Paid, or Stripe managed, and suspend or reactivate accounts. Suspension revokes sessions and shared display access. Admin privileges cannot be granted through the web interface.
+
+For Stripe subscriptions, create a recurring Price in Stripe and configure the server environment variables shown in `.env.example`. Set `PUBLIC_BASE_URL` to the public HTTPS origin of this app. Register `https://your-domain/api/stripe/webhook` as a Stripe webhook endpoint for `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, and `invoice.voided`. The subscriber's Upgrade button opens Stripe Checkout. Manage billing opens Stripe's customer portal. The webhook verifies Stripe's signature and updates access and the payment ledger.
+
+The Stripe keys and webhook secret are required to collect live payments. The local Tailscale address alone cannot receive webhooks from Stripe. Google OAuth and automated email verification remain future work.
 
 ## Time format
 

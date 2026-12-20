@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TrafficTimer Admin</title>
+    <link rel="stylesheet" href="styles.css?v=14" />
+  </head>
+  <body class="admin-page">
+    <header class="admin-header"><div><p class="eyebrow">TrafficTimer</p><h1>Admin</h1></div><a href="/">Timer</a></header>
+    <main class="admin-main" id="admin-main" hidden>
+      <nav class="admin-nav" aria-label="Admin sections"><a href="#overview">Overview</a><a href="#subscribers">Subscribers</a><a href="#payments">Payments</a><a href="#activity">Activity</a></nav>
+      <p class="admin-message" id="admin-message" role="status"></p>
+      <section id="overview"><h2>Overview</h2><div class="admin-metrics" id="admin-metrics"></div><p id="billing-status"></p></section>
+      <section id="subscribers"><div class="admin-section-heading"><h2>Subscribers</h2><input id="subscriber-search" type="search" placeholder="Search email" aria-label="Search subscribers" /></div><div class="admin-table-wrap"><table><thead><tr><th>Email</th><th>Tier</th><th>Subscription</th><th>Joined</th><th>Access</th><th>Account</th></tr></thead><tbody id="subscriber-rows"></tbody></table></div><button id="load-more" type="button">Load more</button></section>
+      <section id="payments"><h2>Payments</h2><div class="admin-table-wrap"><table><thead><tr><th>Subscriber</th><th>Amount</th><th>Status</th><th>Date</th><th>Invoice</th></tr></thead><tbody id="payment-rows"></tbody></table></div></section>
+      <section id="activity"><h2>Activity</h2><div class="admin-table-wrap"><table><thead><tr><th>Admin</th><th>Subscriber</th><th>Action</th><th>When</th></tr></thead><tbody id="activity-rows"></tbody></table></div></section>
+    </main>
+    <p id="admin-error" class="admin-error" role="alert"></p>
+    <script src="admin.js?v=1"></script>
+  </body>
+</html>
