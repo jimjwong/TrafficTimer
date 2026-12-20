@@ -43,6 +43,29 @@ button {
   min-height: 100dvh;
 }
 
+.auth-view {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.auth-view[hidden] { display: none; }
+.auth-form { width: min(100%, 420px); display: grid; gap: 20px; }
+.auth-form h1 { margin-bottom: 12px; }
+.auth-form label { display: grid; gap: 8px; font-weight: 700; }
+.auth-form input { width: 100%; min-height: 48px; border: 1px solid var(--line); padding: 0 12px; background: #fff; color: var(--ink); }
+.auth-form .error { margin: 0; }
+.auth-switch { border: 0; background: transparent; color: var(--green); font-weight: 700; min-height: 40px; }
+
+.account-line { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; font-size: 0.8rem; color: var(--muted); }
+.account-line button { border: 0; background: transparent; color: var(--ink); text-decoration: underline; }
+.mode-switch { display: flex; gap: 0; margin-bottom: 24px; }
+.mode-switch button { min-height: 42px; padding: 0 18px; border: 1px solid var(--ink); background: transparent; color: var(--ink); font-weight: 700; }
+.mode-switch button + button { border-left: 0; }
+.mode-switch button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.steps-heading button:disabled { opacity: 0.35; cursor: not-allowed; }
+
 .setup {
   display: grid;
   place-items: center;

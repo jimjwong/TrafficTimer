@@ -1,4 +1,6 @@
 const setupView = document.querySelector("#setup");
+const authView = document.querySelector("#auth-view");
+const authForm = document.querySelector("#auth-form");
 const timerView = document.querySelector("#timer");
 const timerForm = document.querySelector("#timer-form");
 const stepsView = document.querySelector("#steps");
@@ -10,7 +12,7 @@ const stopButton = document.querySelector("#stop-button");
 const resetButton = document.querySelector("#reset-button");
 const timerResetButton = document.querySelector("#timer-reset-button");
 const pauseButton = document.querySelector("#pause-button");
-const startButton = document.querySelector(".start-button");
+const startButton = document.querySelector("#timer-form .start-button");
 const fullscreenButtons = document.querySelectorAll("#setup-fullscreen, #timer-fullscreen");
 const soundToggle = document.querySelector("#sound-toggle");
 const timerSoundToggle = document.querySelector("#timer-sound-toggle");
@@ -24,6 +26,9 @@ let endTime = 0;
 let totalSeconds = 0;
 let pausedMilliseconds = null;
 let activeSteps = [];
+let sessionActive = false;
+let timerMode = "down";
+let account = null;
 let wakeLock = null;
 let audioContext = null;
 let alarmPlayed = false;
@@ -42,6 +47,13 @@ let nextStepId = 0;
 function formatInputDigits(digits) {
   const padded = digits.replace(/\D/g, "").slice(-6).padStart(6, "0");
   return `${padded.slice(0, 2)}:${padded.slice(2, 4)}:${padded.slice(4, 6)}`;
+}
+
+function formatInputSeconds(seconds) {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainder = seconds % 60;
+  return [hours, minutes, remainder].map((part) => String(part).padStart(2, "0")).join(":");
 }
 
 function setTimeInputDigits(input, digits, replace = false) {
@@ -102,6 +114,7 @@ function initializeTimeInput(input) {
 }
 
 function addStep(time = "00:00:00", color = presetColors[stepsView.children.length % presetColors.length]) {
+  if (account?.tier === "free" && stepsView.children.length >= 2) return null;
   const id = ++nextStepId;
   const row = document.createElement("div");
   row.className = "step-row";
@@ -143,9 +156,10 @@ function selectColor(row, color) {
 function renumberSteps() {
   [...stepsView.children].forEach((row, index) => {
     row.querySelector(".step-number").textContent = `Step ${index + 1}`;
-    row.querySelector(".step-time span").textContent = index === 0 ? "Total time" : "Time remaining";
+    row.querySelector(".step-time span").textContent = timerMode === "up" ? (index === 0 ? "Start at" : "Time elapsed") : (index === 0 ? "Total time" : "Time remaining");
     row.querySelector(".remove-step").disabled = stepsView.children.length === 1;
   });
+  addStepButton.disabled = account?.tier === "free" && stepsView.children.length >= 2;
 }
 
 function parseTime(value) {
@@ -196,11 +210,11 @@ function setColorState(secondsRemaining) {
     timerView.classList.add("is-overdue");
     status.textContent = "Overtime";
   } else {
-    const step = activeSteps.findLast((item) => secondsRemaining <= item.at);
+    const step = activeSteps.findLast((item) => timerMode === "up" ? secondsRemaining >= item.at : secondsRemaining <= item.at);
     timerView.style.backgroundColor = step.color;
     timerView.style.color = step.textColor;
     timerView.style.setProperty("--step-color", step.color);
-    status.textContent = "Time remaining";
+    status.textContent = timerMode === "up" ? "Time elapsed" : "Time remaining";
   }
 }
 
@@ -288,10 +302,9 @@ function updateSoundControls(enabled) {
 }
 
 function updateTimer() {
-  const millisecondsRemaining = pausedMilliseconds ?? endTime - Date.now();
-  const secondsRemaining = millisecondsRemaining >= 0
-    ? Math.ceil(millisecondsRemaining / 1000)
-    : -Math.floor(Math.abs(millisecondsRemaining) / 1000);
+  const millisecondsRemaining = pausedMilliseconds ?? (timerMode === "up" ? Date.now() - endTime : endTime - Date.now());
+  const secondsRemaining = timerMode === "up" ? Math.floor(millisecondsRemaining / 1000) : millisecondsRemaining >= 0
+    ? Math.ceil(millisecondsRemaining / 1000) : -Math.floor(Math.abs(millisecondsRemaining) / 1000);
   const showHours = Math.abs(secondsRemaining) >= 3600;
 
   clock.textContent = formatTime(secondsRemaining, showHours);
@@ -301,7 +314,7 @@ function updateTimer() {
   setColorState(secondsRemaining);
   if (pausedMilliseconds !== null) status.textContent = "Paused";
 
-  if (secondsRemaining === 0 && !alarmPlayed && pausedMilliseconds === null) {
+  if (timerMode === "down" && secondsRemaining === 0 && !alarmPlayed && pausedMilliseconds === null) {
     alarmPlayed = true;
     playCompletionChime();
   }
@@ -336,12 +349,14 @@ function validateTimes() {
     return { error: "Enter a valid HH:MM:SS value for each time." };
   }
 
-  if (total <= 0) {
+  if (timerMode === "down" && total <= 0) {
     return { error: "Total time must be greater than zero." };
   }
 
-  if (steps.some((step, index) => index > 0 && (step.at < 0 || step.at >= steps[index - 1].at))) {
-    return { error: "Each step must start with less time remaining than the previous step." };
+  if (timerMode === "up" && total !== 0) return { error: "Count up starts at 00:00:00." };
+  if (account?.tier === "free" && steps.length > 2) return { error: "Free accounts can use two steps." };
+  if (steps.some((step, index) => index > 0 && (timerMode === "up" ? step.at <= steps[index - 1].at : step.at >= steps[index - 1].at))) {
+    return { error: timerMode === "up" ? "Each step must start later than the previous step." : "Each step must start with less time remaining than the previous step." };
   }
 
   return { total, steps };
@@ -354,17 +369,18 @@ function readableTextColor(hex) {
 }
 
 function publishTimer() {
-  if (location.protocol === "file:") return;
-  const remainingMs = pausedMilliseconds ?? endTime - Date.now();
+  if (!account) return;
+  const positionMs = pausedMilliseconds ?? (timerMode === "up" ? Date.now() - endTime : endTime - Date.now());
   fetch("/api/timer", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ active: totalSeconds > 0, paused: pausedMilliseconds !== null, remainingMs, steps: activeSteps.map(({ at, color }) => ({ at, color })) }),
+    body: JSON.stringify({ active: sessionActive, mode: timerMode, paused: pausedMilliseconds !== null, positionMs, steps: activeSteps.map(({ at, color }) => ({ at, color })) }),
   }).catch(() => {});
 }
 
 async function loadShareLink() {
-  if (location.protocol === "file:") return;
+  shareView.hidden = true;
+  if (account?.tier !== "paid") return;
   try {
     const response = await fetch("/api/share");
     if (!response.ok) return;
@@ -380,7 +396,7 @@ async function loadShareLink() {
 
 function startTimer(event) {
   event.preventDefault();
-  if (totalSeconds > 0) {
+  if (sessionActive) {
     setupView.hidden = true;
     timerView.hidden = false;
     updateTimer();
@@ -399,9 +415,10 @@ function startTimer(event) {
   alarmPlayed = false;
   activeSteps = result.steps.map((step) => ({ ...step, textColor: readableTextColor(step.color) }));
   totalSeconds = result.total;
+  sessionActive = true;
   pausedMilliseconds = null;
   timerView.classList.remove("is-paused");
-  endTime = Date.now() + totalSeconds * 1000;
+  endTime = Date.now() + (timerMode === "up" ? 0 : totalSeconds * 1000);
   setupView.hidden = true;
   timerView.hidden = false;
   startButton.textContent = "Back to Timer";
@@ -419,12 +436,12 @@ function returnToSetup() {
 }
 
 function resetTimer() {
-  if (totalSeconds === 0) return;
+  if (!sessionActive) return;
   stopCompletionChime();
   alarmPlayed = false;
   pausedMilliseconds = null;
   timerView.classList.remove("is-paused");
-  endTime = Date.now() + totalSeconds * 1000;
+  endTime = Date.now() + (timerMode === "up" ? 0 : totalSeconds * 1000);
   pauseButton.setAttribute("aria-label", "Pause timer");
   pauseButton.title = "Pause timer";
   pauseButton.querySelector(".pause-icon").textContent = "Ⅱ";
@@ -439,7 +456,7 @@ function resetTimer() {
 
 function togglePause() {
   if (pausedMilliseconds === null) {
-    pausedMilliseconds = endTime - Date.now();
+    pausedMilliseconds = timerMode === "up" ? Date.now() - endTime : endTime - Date.now();
     timerView.classList.add("is-paused");
     window.clearInterval(timerInterval);
     timerInterval = null;
@@ -450,7 +467,7 @@ function togglePause() {
     pauseButton.querySelector(".pause-icon").textContent = "▶";
     pauseButton.querySelector(".pause-label").textContent = "Resume";
   } else {
-    endTime = Date.now() + pausedMilliseconds;
+    endTime = Date.now() + (timerMode === "up" ? -pausedMilliseconds : pausedMilliseconds);
     pausedMilliseconds = null;
     timerView.classList.remove("is-paused");
     timerInterval = window.setInterval(updateTimer, 200);
@@ -497,9 +514,112 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
+function showAccount(user) {
+  account = user;
+  authView.hidden = true;
+  setupView.hidden = false;
+  document.querySelector("#account-label").textContent = `${user.email} · ${user.tier}`;
+  while (user.tier === "free" && stepsView.children.length > 2) stepsView.lastElementChild.remove();
+  renumberSteps();
+  loadShareLink();
+}
+
+async function restoreTimer() {
+  const response = await fetch("/api/timer", { cache: "no-store" });
+  if (!response.ok) return;
+  const saved = await response.json();
+  if (!saved.active) return;
+  timerMode = saved.mode;
+  document.querySelectorAll(".mode-switch button").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.mode === timerMode)));
+  stepsView.replaceChildren();
+  saved.steps.forEach((step) => addStep(formatInputSeconds(step.at), step.color));
+  activeSteps = saved.steps.map((step) => ({ ...step, textColor: readableTextColor(step.color) }));
+  totalSeconds = timerMode === "up" ? 0 : saved.steps[0].at;
+  sessionActive = true;
+  pausedMilliseconds = saved.paused ? saved.positionMs : null;
+  const position = saved.paused ? saved.positionMs : saved.positionMs + (timerMode === "up" ? 1 : -1) * (saved.serverNow - saved.referenceTime);
+  endTime = Date.now() + (timerMode === "up" ? -position : position);
+  if (!saved.paused) timerInterval = window.setInterval(updateTimer, 200);
+  else {
+    timerView.classList.add("is-paused");
+    pauseButton.querySelector(".pause-icon").textContent = "▶";
+    pauseButton.querySelector(".pause-label").textContent = "Resume";
+  }
+  startButton.textContent = "Back to Timer";
+  resetButton.disabled = false;
+  renumberSteps();
+  updateTimer();
+}
+
+async function boot() {
+  try {
+    const response = await fetch("/api/me", { cache: "no-store" });
+    const { user } = await response.json();
+    if (user) {
+      showAccount(user);
+      await restoreTimer();
+    }
+  } catch {
+    document.querySelector("#auth-error").textContent = "Cannot reach the timer server.";
+  }
+}
+
+let registering = false;
+document.querySelector("#auth-switch").addEventListener("click", () => {
+  registering = !registering;
+  document.querySelector("#auth-title").textContent = registering ? "Create account" : "Sign in";
+  document.querySelector("#auth-submit").textContent = registering ? "Create account" : "Sign in";
+  document.querySelector("#auth-switch").textContent = registering ? "Already have an account? Sign in" : "Create an account";
+  document.querySelector("#auth-password").autocomplete = registering ? "new-password" : "current-password";
+  document.querySelector("#auth-error").textContent = "";
+});
+
+authForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    const response = await fetch(registering ? "/api/register" : "/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: document.querySelector("#auth-email").value, password: document.querySelector("#auth-password").value }),
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      document.querySelector("#auth-error").textContent = result.error;
+      return;
+    }
+    document.querySelector("#auth-password").value = "";
+    showAccount(result);
+    await restoreTimer();
+  } catch {
+    document.querySelector("#auth-error").textContent = "Cannot reach the timer server.";
+  }
+});
+
+document.querySelector("#logout-button").addEventListener("click", async () => {
+  await fetch("/api/logout", { method: "POST" });
+  window.location.reload();
+});
+
+document.querySelectorAll(".mode-switch button").forEach((button) => button.addEventListener("click", () => {
+  if (sessionActive) return;
+  timerMode = button.dataset.mode;
+  document.querySelectorAll(".mode-switch button").forEach((option) => option.setAttribute("aria-pressed", String(option === button)));
+  [...stepsView.children].forEach((row, index) => {
+    const seconds = timerMode === "up" ? index * 60 : [900, 600, 60][index] ?? 0;
+    const input = row.querySelector(".step-time input");
+    input.value = formatInputSeconds(seconds);
+    input.dataset.rawDigits = input.value.replace(/\D/g, "");
+    input.dataset.replaceOnNext = "true";
+  });
+  renumberSteps();
+}));
+
 addStep("00:15:00", presetColors[0]);
 addStep("00:10:00", presetColors[1]);
-addStep("00:01:00", presetColors[2]);
-addStepButton.addEventListener("click", () => addStep("00:00:00"));
+addStepButton.addEventListener("click", () => {
+  const last = stepsView.lastElementChild;
+  const next = timerMode === "up" ? (parseTime(last.querySelector(".step-time input").value) + 60) : 0;
+  addStep(formatInputSeconds(next));
+});
 updateSoundControls(soundEnabled);
-loadShareLink();
+boot();
